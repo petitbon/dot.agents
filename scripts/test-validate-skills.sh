@@ -78,7 +78,7 @@ run_validator "$baseline" >/dev/null
 printf 'PASS: baseline fixture\n'
 
 # Check routing without starting a Codex session. The linked checkout shares
-# Pagoda's Git directory but has a different name and is outside its tree.
+# the Agentis Journeys Git directory but lives outside the primary checkout.
 launcher=$(make_fixture launcher)
 cp "$AGGREGATOR_ROOT/codex-agentis" "$launcher/"
 mkdir -p "$launcher/bin" "$launcher/agentis-pagoda" "$launcher/services/booking"
@@ -201,6 +201,16 @@ expect_failure "missing proportional-design guard" "$missing_proportional_design
 missing_root_routing_link=$(make_fixture missing-root-routing-link)
 replace_file "$missing_root_routing_link/AGENTS.md" '/`skills-routing.md`/d'
 expect_failure "root routing link drift" "$missing_root_routing_link" 'canonical skills-routing link'
+
+journeys_scope=$(make_fixture journeys-scope)
+replace_file "$journeys_scope/AGENTS.md" 's/CLI `pagoda`/CLI `agentis-journeys`/'
+expect_failure "incorrect harness command" "$journeys_scope" 'Agentis Journeys checkout and CLI'
+cp "$AGGREGATOR_ROOT/AGENTS.md" "$journeys_scope/AGENTS.md"
+replace_file "$journeys_scope/AGENTS.md" '/Pagoda Enterprise/d'
+expect_failure "missing enterprise boundary" "$journeys_scope" 'Pagoda Enterprise scope'
+cp "$AGGREGATOR_ROOT/AGENTS.md" "$journeys_scope/AGENTS.md"
+replace_file "$journeys_scope/WORKSPACE_CONTEXT.md" '/`agentis-pagoda`/s/Agentis Journeys/Pagoda Enterprise/'
+expect_failure "enterprise assigned the internal harness" "$journeys_scope" 'Agentis Journeys owner row'
 
 missing_root_architecture_gate=$(make_fixture missing-root-architecture-gate)
 replace_file "$missing_root_architecture_gate/AGENTS.md" '/mandatory Architecture Conformance Gate/d'

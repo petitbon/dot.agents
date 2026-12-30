@@ -19,10 +19,10 @@ temporary-fixture regression suite first:
 ```
 
 The regression suite creates temporary Git repositories and a linked worktree.
-It checks the launcher arguments for platform owners and both Pagoda checkouts
-without starting a Codex session. It also checks hook installation in direct
-and nested clones in a second workspace. Use Git with `git worktree add --orphan`
-support.
+It checks launcher arguments for platform owners, the Agentis Journeys checkout
+and its linked worktree without starting a Codex session. It checks hook
+installation in direct and nested clones in a second workspace. Use Git with
+`git worktree add --orphan` support.
 
 The validator checks the following rules.
 
@@ -50,6 +50,9 @@ The validator checks the following rules.
   explicit repeated-failure behavior and prompt-channel rules
   do not regress;
 - local README inventory is complete;
+- the root guide identifies Agentis Journeys by checkout and CLI and places Pagoda
+  Enterprise outside the workspace. The workspace map assigns `agentis-pagoda`
+  to Agentis Journeys.
 - the root guide links to `skills-routing.md` and the map contains every skill.
   Each checked-out owner has a regular, nonblank `AGENTS.md`. The root guide
   and any root override each stay within 3,072 bytes. Each active project
@@ -63,7 +66,7 @@ In the aggregator, `scripts/validate-instruction-chains.py` adds the file sizes
 of the selected guides from the project root through the working directory,
 including intermediate groups and nested source directories. At each level,
 `AGENTS.override.md` replaces that directory's `AGENTS.md`. A blank override
-fails because it suppresses the normal guide. Pagoda starts at its own Git
+fails because it suppresses the normal guide. Agentis Journeys starts at its own Git
 root. Personal instructions, dependency trees and generated output are outside
 the project budget.
 

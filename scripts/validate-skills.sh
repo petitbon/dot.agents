@@ -239,6 +239,12 @@ if [ -f "$AGGREGATOR_ROOT/WORKSPACE_CONTEXT.md" ]; then
   require_file "$AGGREGATOR_ROOT/skills-routing.md"
   if [ -f "$AGGREGATOR_ROOT/AGENTS.md" ] && [ -f "$AGGREGATOR_ROOT/skills-routing.md" ]; then
     require_contains "$AGGREGATOR_ROOT/AGENTS.md" '`skills-routing\.md`' "canonical skills-routing link"
+    require_contains "$AGGREGATOR_ROOT/AGENTS.md" 'Agentis Journeys.*`agentis-pagoda`.*CLI `pagoda`' \
+      "Agentis Journeys checkout and CLI (agentis-pagoda and pagoda)"
+    require_contains "$AGGREGATOR_ROOT/AGENTS.md" 'Pagoda Enterprise.*outside' \
+      "Pagoda Enterprise scope (keep plugin and skills work outside the Agentis workspace)"
+    require_contains "$AGGREGATOR_ROOT/WORKSPACE_CONTEXT.md" '^[|] *`agentis-pagoda` *[|] *`[^`]+/agentis-pagoda` *[|] *Agentis Journeys' \
+      "Agentis Journeys owner row (map the harness to its agentis-pagoda checkout)"
     require_contains "$AGGREGATOR_ROOT/AGENTS.md" 'mandatory Architecture Conformance Gate' "mandatory Architecture Conformance Gate pointer; restore the root pre-plan requirement"
     require_contains "$AGGREGATOR_ROOT/AGENTS.md" 'Map semantic ownership before primary-skill selection' "semantic-owner-first routing; restore owner classification before skill selection"
     require_contains "$AGGREGATOR_ROOT/AGENTS.md" 'delta: None' "strict zero-delta bug-fix/refactor rule; restore Architecture delta: None"
