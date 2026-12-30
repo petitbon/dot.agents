@@ -241,8 +241,8 @@ if [ -f "$AGGREGATOR_ROOT/WORKSPACE_CONTEXT.md" ]; then
     require_contains "$AGGREGATOR_ROOT/AGENTS.md" '`skills-routing\.md`' "canonical skills-routing link"
     require_contains "$AGGREGATOR_ROOT/AGENTS.md" 'Agentis Journeys.*`agentis-journeys`.*CLI `agentis-journeys`' \
       "Agentis Journeys checkout and CLI (both agentis-journeys)"
-    require_contains "$AGGREGATOR_ROOT/AGENTS.md" 'Pagoda Enterprise.*outside' \
-      "Pagoda Enterprise scope (keep plugin and skills work outside the Agentis workspace)"
+    require_contains "$AGGREGATOR_ROOT/AGENTS.md" 'enterprise plugin and skills project.*outside' \
+      "Enterprise plugin scope (keep plugin and skills work outside the Agentis workspace)"
     require_contains "$AGGREGATOR_ROOT/WORKSPACE_CONTEXT.md" '^[|] *`agentis-journeys` *[|] *`[^`]+/agentis-journeys` *[|] *Agentis Journeys' \
       "Agentis Journeys owner row (map the harness to its agentis-journeys checkout)"
     require_contains "$AGGREGATOR_ROOT/AGENTS.md" 'mandatory Architecture Conformance Gate' "mandatory Architecture Conformance Gate pointer; restore the root pre-plan requirement"

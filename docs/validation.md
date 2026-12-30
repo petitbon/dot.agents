@@ -50,8 +50,8 @@ The validator checks the following rules.
   explicit repeated-failure behavior and prompt-channel rules
   do not regress;
 - local README inventory is complete;
-- the root guide identifies Agentis Journeys by checkout and CLI and places Pagoda
-  Enterprise outside the workspace. The workspace map assigns `agentis-journeys`
+- the root guide identifies Agentis Journeys by checkout and CLI and places the
+  enterprise plugin outside the workspace. The workspace map assigns `agentis-journeys`
   to Agentis Journeys.
 - the root guide links to `skills-routing.md` and the map contains every skill.
   Each checked-out owner has a regular, nonblank `AGENTS.md`. The root guide
