@@ -41,7 +41,7 @@ def active_chain(directory):
         selected = override if override.is_file() else directory / DEFAULT
         if selected.is_file():
             chain.append(selected)
-        if directory in (ROOT, ROOT / "agentis-pagoda") or (directory / "WORKSPACE_CONTEXT.md").is_file():
+        if directory in (ROOT, ROOT / "agentis-journeys") or (directory / "WORKSPACE_CONTEXT.md").is_file():
             return list(reversed(chain))
         directory = directory.parent
 

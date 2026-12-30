@@ -81,11 +81,11 @@ printf 'PASS: baseline fixture\n'
 # the Agentis Journeys Git directory but lives outside the primary checkout.
 launcher=$(make_fixture launcher)
 cp "$AGGREGATOR_ROOT/codex-agentis" "$launcher/"
-mkdir -p "$launcher/bin" "$launcher/agentis-pagoda" "$launcher/services/booking"
+mkdir -p "$launcher/bin" "$launcher/agentis-journeys" "$launcher/services/booking"
 git -C "$launcher" init -q
-git -C "$launcher/agentis-pagoda" init -q
+git -C "$launcher/agentis-journeys" init -q
 git -C "$launcher/services/booking" init -q
-git -C "$launcher/agentis-pagoda" worktree add -q --orphan -b review "$launcher/.worktrees/review"
+git -C "$launcher/agentis-journeys" worktree add -q --orphan -b review "$launcher/.worktrees/review"
 mkdir -p "$launcher/.worktrees/review/internal"
 cat > "$launcher/bin/codex" <<'SH'
 #!/bin/sh
@@ -103,7 +103,7 @@ check_launch() {
 }
 
 check_launch services/booking WORKSPACE_CONTEXT.md
-check_launch agentis-pagoda .git
+check_launch agentis-journeys .git
 check_launch .worktrees/review/internal .git
 
 # Install into direct and nested clones from a second checkout with spaces.
@@ -203,13 +203,13 @@ replace_file "$missing_root_routing_link/AGENTS.md" '/`skills-routing.md`/d'
 expect_failure "root routing link drift" "$missing_root_routing_link" 'canonical skills-routing link'
 
 journeys_scope=$(make_fixture journeys-scope)
-replace_file "$journeys_scope/AGENTS.md" 's/CLI `pagoda`/CLI `agentis-journeys`/'
+replace_file "$journeys_scope/AGENTS.md" 's/CLI `agentis-journeys`/CLI `pagoda`/'
 expect_failure "incorrect harness command" "$journeys_scope" 'Agentis Journeys checkout and CLI'
 cp "$AGGREGATOR_ROOT/AGENTS.md" "$journeys_scope/AGENTS.md"
 replace_file "$journeys_scope/AGENTS.md" '/Pagoda Enterprise/d'
 expect_failure "missing enterprise boundary" "$journeys_scope" 'Pagoda Enterprise scope'
 cp "$AGGREGATOR_ROOT/AGENTS.md" "$journeys_scope/AGENTS.md"
-replace_file "$journeys_scope/WORKSPACE_CONTEXT.md" '/`agentis-pagoda`/s/Agentis Journeys/Pagoda Enterprise/'
+replace_file "$journeys_scope/WORKSPACE_CONTEXT.md" '/`agentis-journeys`/s/Agentis Journeys/Pagoda Enterprise/'
 expect_failure "enterprise assigned the internal harness" "$journeys_scope" 'Agentis Journeys owner row'
 
 missing_root_architecture_gate=$(make_fixture missing-root-architecture-gate)
