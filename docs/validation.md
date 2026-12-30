@@ -6,8 +6,10 @@ Run validation from the repository root:
 ./scripts/validate-skills.sh
 ```
 
-Requires Python 3.9 or newer; the file reference checker uses only its standard
-library.
+The file reference and instruction checks use the Python 3.9+ standard library. In the
+aggregator, follow the [fresh checkout instructions](../../README.md#fresh-checkout)
+to install the `.agents` and `docs` submodules, `agentis-scripts-local` and
+`sdks/agentis-realtime-sdk`.
 
 When changing the validator or a mechanically enforced semantic guard, run its
 temporary-fixture regression suite first:
@@ -16,7 +18,13 @@ temporary-fixture regression suite first:
 ./scripts/test-validate-skills.sh
 ```
 
-The script verifies:
+The regression suite creates temporary Git repositories and a linked worktree.
+It checks the launcher arguments for platform owners and both Pagoda checkouts
+without starting a Codex session. It also checks hook installation in direct
+and nested clones in a second workspace. Use Git with `git worktree add --orphan`
+support.
+
+The validator checks the following rules.
 
 - every `skills/<skill>/` directory has `SKILL.md` and `agents/openai.yaml`;
 - frontmatter is delimited, has a non-empty description, and its `name:` matches
@@ -33,7 +41,8 @@ The script verifies:
 - the SDK release skill and SDK repository guidance do not allow or present
   local publishing; publishing stays owned by declared GitHub Actions workflows;
 - every Agentis skill opts into implicit invocation so all skill metadata is
-  exposed in the default model context;
+  eligible for discovery. Verify actual descriptions using the workspace
+  launcher and a local `debug prompt-input` preview.
 - the Architecture Conformance Gate remains mandatory, semantic-owner-first,
   zero-delta, strict on reclassification, and complete in checkpoint artifacts;
 - proportional-design, SDK release integrity, booking/Scheduling routing,
@@ -41,14 +50,22 @@ The script verifies:
   explicit repeated-failure behavior and prompt-channel rules
   do not regress;
 - local README inventory is complete;
-- when the repository is inside the Agentis aggregator, root `AGENTS.md` stays
-  within 3,072 bytes, every root-plus-child instruction chain stays within
-  7,168 bytes, root links to `skills-routing.md`, and that canonical routing map
-  contains every skill;
+- the root guide links to `skills-routing.md` and the map contains every skill.
+  Each checked-out owner has a regular, nonblank `AGENTS.md`. The root guide
+  and any root override each stay within 3,072 bytes. Each active project
+  instruction chain stays within 7,168 bytes.
 - rule/evidence and checkpoint governance docs exist and reference the skill
   validation command;
 - secondary harness docs defer to `AGENTS.md` and do not duplicate stale skill
   inventories.
+
+In the aggregator, `scripts/validate-instruction-chains.py` adds the file sizes
+of the selected guides from the project root through the working directory,
+including intermediate groups and nested source directories. At each level,
+`AGENTS.override.md` replaces that directory's `AGENTS.md`. A blank override
+fails because it suppresses the normal guide. Pagoda starts at its own Git
+root. Personal instructions, dependency trees and generated output are outside
+the project budget.
 
 Manual review still matters for semantic changes outside the targeted hard
 guards. For skill content edits, confirm that routing remains precise, broad

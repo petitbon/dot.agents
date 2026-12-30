@@ -25,8 +25,6 @@ MAX_DESCRIPTION_CHARS=350
 MAX_TOTAL_DESCRIPTION_CHARS=4000
 MAX_SKILL_BYTES=8000
 MAX_ROUTER_SKILL_BYTES=6144
-MAX_ROOT_AGENTS_BYTES=3072
-MAX_ACTIVE_AGENTS_CHAIN_BYTES=7168
 MAX_PHASE_CONTEXT_BYTES=16384
 
 description_total=0
@@ -244,23 +242,10 @@ if [ -f "$AGGREGATOR_ROOT/WORKSPACE_CONTEXT.md" ]; then
     require_contains "$AGGREGATOR_ROOT/AGENTS.md" 'mandatory Architecture Conformance Gate' "mandatory Architecture Conformance Gate pointer; restore the root pre-plan requirement"
     require_contains "$AGGREGATOR_ROOT/AGENTS.md" 'Map semantic ownership before primary-skill selection' "semantic-owner-first routing; restore owner classification before skill selection"
     require_contains "$AGGREGATOR_ROOT/AGENTS.md" 'delta: None' "strict zero-delta bug-fix/refactor rule; restore Architecture delta: None"
-    root_agents_bytes=$(wc -c < "$AGGREGATOR_ROOT/AGENTS.md" | tr -d ' ')
-    [ "$root_agents_bytes" -le "$MAX_ROOT_AGENTS_BYTES" ] ||
-      error "$AGGREGATOR_ROOT/AGENTS.md is $root_agents_bytes bytes; exceeds $MAX_ROOT_AGENTS_BYTES"
-
-    for guidance in \
-      "$AGGREGATOR_ROOT"/.agents/AGENTS.md \
-      "$AGGREGATOR_ROOT"/agentis-*/AGENTS.md \
-      "$AGGREGATOR_ROOT"/docs/AGENTS.md \
-      "$AGGREGATOR_ROOT"/sdks/*/AGENTS.md \
-      "$AGGREGATOR_ROOT"/services/*/AGENTS.md \
-      "$AGGREGATOR_ROOT"/web/*/AGENTS.md; do
-      [ -f "$guidance" ] || continue
-      child_agents_bytes=$(wc -c < "$guidance" | tr -d ' ')
-      active_chain_bytes=$((root_agents_bytes + child_agents_bytes))
-      [ "$active_chain_bytes" -le "$MAX_ACTIVE_AGENTS_CHAIN_BYTES" ] ||
-        error "$guidance produces a $active_chain_bytes byte Agentis instruction chain; exceeds $MAX_ACTIVE_AGENTS_CHAIN_BYTES"
-    done
+    require_file scripts/validate-instruction-chains.py
+    if [ -f scripts/validate-instruction-chains.py ]; then
+      python3 scripts/validate-instruction-chains.py || fail=1
+    fi
 
     for dir in skills/*; do
       [ -d "$dir" ] || continue

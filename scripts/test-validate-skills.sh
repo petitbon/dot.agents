@@ -33,6 +33,8 @@ make_fixture() {
     docs/governance/audit-brief.md \
     docs/governance/rules.md \
     docs/contracts/sdk-consumers.json \
+    sdks/agentis-realtime-sdk/docs/releases/current-impact.json \
+    sdks/agentis-realtime-sdk/scripts/release-impact.mjs \
     agentis-scripts-local/scripts/validate-service-auth-posture.ts; do
     mkdir -p "$fixture/$(dirname "$source")"
     cp "$AGGREGATOR_ROOT/$source" "$fixture/$source"
@@ -74,6 +76,61 @@ expect_failure() {
 baseline=$(make_fixture baseline)
 run_validator "$baseline" >/dev/null
 printf 'PASS: baseline fixture\n'
+
+# Check routing without starting a Codex session. The linked checkout shares
+# Pagoda's Git directory but has a different name and is outside its tree.
+launcher=$(make_fixture launcher)
+cp "$AGGREGATOR_ROOT/codex-agentis" "$launcher/"
+mkdir -p "$launcher/bin" "$launcher/agentis-pagoda" "$launcher/services/booking"
+git -C "$launcher" init -q
+git -C "$launcher/agentis-pagoda" init -q
+git -C "$launcher/services/booking" init -q
+git -C "$launcher/agentis-pagoda" worktree add -q --orphan -b review "$launcher/.worktrees/review"
+mkdir -p "$launcher/.worktrees/review/internal"
+cat > "$launcher/bin/codex" <<'SH'
+#!/bin/sh
+printf '%s\n' "$@"
+SH
+chmod +x "$launcher/bin/codex"
+
+check_launch() {
+  target=$1
+  marker=$2
+  args=$(PATH="$launcher/bin:$PATH" "$launcher/codex-agentis" "$target" debug prompt-input)
+  printf '%s\n' "$args" | grep -Fxq "project_root_markers=[\"$marker\"]" ||
+    fail "$target must use $marker as its Codex root marker"
+  printf 'PASS: launcher %s\n' "$target"
+}
+
+check_launch services/booking WORKSPACE_CONTEXT.md
+check_launch agentis-pagoda .git
+check_launch .worktrees/review/internal .git
+
+# Install into direct and nested clones from a second checkout with spaces.
+checkout="$TMP_ROOT/second workspace"
+mkdir -p "$checkout/agentis-scripts-local/delivery" "$checkout/sdks"
+cp "$AGGREGATOR_ROOT/install-agentis-hooks" "$checkout/"
+cp -R "$AGGREGATOR_ROOT/agentis-scripts-local/delivery/hooks" "$checkout/agentis-scripts-local/delivery/"
+expected_hooks=$(CDPATH='' cd -P "$checkout/agentis-scripts-local/delivery/hooks" && pwd)
+for repo in agentis-scripts-local sdks/sample; do
+  git init -q "$checkout/$repo"
+  printf '%s\n' '{"scripts":{"lint":"true","test":"true"}}' > "$checkout/$repo/package.json"
+  "$checkout/install-agentis-hooks" "$repo" >/dev/null
+  for hook in pre-commit pre-push; do
+    installed=$(git -C "$checkout/$repo" rev-parse --git-path "hooks/$hook")
+    [ "$installed" = "$expected_hooks/$hook" ] && [ -x "$installed" ] ||
+      fail "$repo did not select $hook from its own checkout"
+  done
+done
+printf 'PASS: checkout-local hooks for direct and nested clones\n'
+if "$checkout/install-agentis-hooks" sdks >/dev/null 2>&1; then
+  fail "accepted a repository group as a hook target"
+fi
+chmod -x "$expected_hooks/pre-push"
+if "$checkout/install-agentis-hooks" sdks/sample >/dev/null 2>&1; then
+  fail "accepted a missing executable hook"
+fi
+printf 'PASS: invalid hook target and missing executable rejected\n'
 
 standalone=$(make_fixture standalone)
 rm "$standalone/WORKSPACE_CONTEXT.md" "$standalone/AGENTS.md" "$standalone/skills-routing.md"
@@ -167,7 +224,7 @@ expect_failure "missing checkpoint gate field" "$missing_checkpoint_gate_field" 
 
 for scope_field in 'Completion criteria' 'Shared-contract impact' 'Scope-expansion evidence'; do
   missing_scope_field=$(make_fixture "missing-routing-$scope_field")
-  replace_file "$missing_scope_field/skills-routing.md" "/[*][*]$scope_field[.][*][*]/d"
+  replace_file "$missing_scope_field/skills-routing.md" "/[*][*]${scope_field}[.][*][*]/d"
   expect_failure "missing routing $scope_field" "$missing_scope_field" "Architecture Conformance Gate missing required field: $scope_field"
 
   missing_scope_field=$(make_fixture "missing-checkpoint-$scope_field")
@@ -188,6 +245,7 @@ printf '\nSDK publishing is owned by GitHub Actions unless the user explicitly r
 expect_failure "SDK local-publishing exception" "$sdk_local_publish_exception" 'permits local SDK publishing'
 
 sdk_local_publish_command=$(make_fixture sdk-local-publish-command)
+mkdir -p "$sdk_local_publish_command/sdks/agentis-data-types-sdk"
 printf '\n- `yarn publish`\n' >> "$sdk_local_publish_command/sdks/agentis-data-types-sdk/README.md"
 expect_failure "SDK local publish command" "$sdk_local_publish_command" 'presents a local SDK publish command'
 
@@ -232,14 +290,54 @@ while [ "$i" -lt 80 ]; do
 done
 expect_failure "oversized root instructions" "$oversized_root_agents" 'AGENTS.md is [0-9]+ bytes; exceeds 3072'
 
+owner_maps=$(make_fixture owner-maps)
+mkdir -p "$owner_maps/mobile/new-owner/.git"
+guide="$owner_maps/mobile/new-owner/AGENTS.md"
+diagnostic='mobile/new-owner needs a regular AGENTS.md with non-whitespace content'
+expect_failure "missing owner instructions" "$owner_maps" "$diagnostic"
+: > "$guide"
+expect_failure "empty owner instructions" "$owner_maps" "$diagnostic"
+printf ' \t\n\r\n' > "$guide"
+expect_failure "whitespace-only owner instructions" "$owner_maps" "$diagnostic"
+rm "$guide"
+mkdir "$guide"
+expect_failure "directory in place of owner instructions" "$owner_maps" "$diagnostic"
+
 oversized_active_chain=$(make_fixture oversized-active-chain)
-mkdir -p "$oversized_active_chain/services/context-heavy"
+mkdir -p "$oversized_active_chain/trends/context-heavy"
 i=0
 while [ "$i" -lt 100 ]; do
-  printf 'Child guidance must remain a compact owner map with local exceptions.\n' >> "$oversized_active_chain/services/context-heavy/AGENTS.md"
+  printf 'Child guidance must remain a compact owner map with local exceptions.\n' >> "$oversized_active_chain/trends/context-heavy/AGENTS.md"
   i=$((i + 1))
 done
 expect_failure "oversized active instruction chain" "$oversized_active_chain" 'instruction chain; exceeds 7168'
+
+# A Codex override replaces the default only in its own directory.
+layers=$(make_fixture instruction-layers)
+child="$layers/services/booking"
+mkdir -p "$child/.git" "$child/src"
+printf '# Booking\n' > "$child/AGENTS.md"
+printf '%08000d\n' 0 > "$child/AGENTS.override.md"
+expect_failure "oversized owner override" "$layers" 'services/booking/AGENTS.override.md.*exceeds 7168'
+mv "$child/AGENTS.override.md" "$layers/services/AGENTS.md"
+expect_failure "oversized intermediate guide" "$layers" 'services/AGENTS.md.*services/booking/AGENTS.md.*exceeds 7168'
+printf '# Services\n' > "$layers/services/AGENTS.override.md"
+run_validator "$layers" >/dev/null
+printf 'PASS: intermediate override replaces default\n'
+printf '%04000d\n' 0 > "$layers/services/AGENTS.override.md"
+printf '%02500d\n' 0 > "$child/AGENTS.override.md"
+expect_failure "combined intermediate and owner overrides" "$layers" 'services/AGENTS.override.md.*services/booking/AGENTS.override.md.*exceeds 7168'
+printf '# Workspace\n' > "$layers/AGENTS.override.md"
+run_validator "$layers" >/dev/null
+printf 'PASS: root override replaces default\n'
+printf '%01000d\n' 0 > "$child/src/AGENTS.md"
+expect_failure "nested working directory" "$layers" 'services/booking/src/AGENTS.md.*exceeds 7168'
+rm "$child/src/AGENTS.md"
+printf ' \t\n' > "$child/AGENTS.override.md"
+expect_failure "blank owner override" "$layers" 'services/booking/AGENTS.override.md is blank'
+rm "$child/AGENTS.override.md"
+printf '%03100d\n' 0 > "$layers/AGENTS.override.md"
+expect_failure "oversized root override" "$layers" 'AGENTS.override.md is 3101 bytes; exceeds 3072'
 
 oversized_phase_bundle=$(make_fixture oversized-phase-bundle)
 i=0
